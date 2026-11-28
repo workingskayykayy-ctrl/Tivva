@@ -5,7 +5,7 @@ import { getSupabaseBrowserClient } from "../lib/supabase";
 import {
   Search, Home, Compass, PlusSquare, UserRound, Heart, MessageCircle, Bell,
   Share2, Bookmark, Play, Volume2, VolumeX, Menu, X, Sparkles,
-  ChevronDown, ShieldCheck, Video, Upload, Film
+  ChevronDown, ShieldCheck, Video, Upload, Film, ExternalLink
 } from "lucide-react";
 
 type TivvaClip = {
