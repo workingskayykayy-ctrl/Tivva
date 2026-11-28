@@ -30,7 +30,11 @@ export async function POST(request: NextRequest) {
     let canonicalUrl = submittedUrl;
     if (parsed.hostname === "vm.tiktok.com" || parsed.hostname === "vt.tiktok.com") {
       const resolved = await fetch(submittedUrl, { redirect: "follow", headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(8000) });
-      canonicalUrl = resolved.url || submittedUrl;
+      const finalUrl = new URL(resolved.url || submittedUrl);
+      if (finalUrl.protocol !== "https:" || !["tiktok.com", "www.tiktok.com"].includes(finalUrl.hostname)) {
+        throw new Error("This shortened link did not resolve to a TikTok video.");
+      }
+      canonicalUrl = finalUrl.toString();
     }
     const oembed = await fetch(`https://www.tiktok.com/oembed?url=${encodeURIComponent(canonicalUrl)}`, {
       headers: { "User-Agent": "Mozilla/5.0" },
