@@ -203,3 +203,39 @@ body,html,.app-shell{background:#fff!important;color:#24105f!important}
 .approved-trend-player-error{padding:10px;border-radius:9px;background:#fff5f5;color:#8b2635;font-size:11px;line-height:1.5}
 .approved-trend-player-error a{color:#7600ed;font-weight:800}
 @media(max-width:520px){.approved-trend-player iframe{height:390px}}
+
+
+/* Tivva Trends: horizontal swipeable discovery rail */
+.approved-trends-list{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  gap:14px!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  padding:2px 2px 14px!important;
+  margin:14px -2px 0!important;
+  scroll-snap-type:x mandatory;
+  scroll-padding-inline:2px;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+  scrollbar-color:#b99bea #f5f0ff;
+}
+.approved-trends-list::-webkit-scrollbar{height:5px}
+.approved-trends-list::-webkit-scrollbar-track{background:#f5f0ff;border-radius:99px}
+.approved-trends-list::-webkit-scrollbar-thumb{background:#b99bea;border-radius:99px}
+.approved-trend-card{
+  flex:0 0 min(82vw,290px)!important;
+  width:min(82vw,290px)!important;
+  min-width:0;
+  scroll-snap-align:start;
+}
+.approved-trend-cover{min-height:118px}
+.approved-trend-card-body{padding:13px}
+.approved-trend-card-body h3{font-size:16px}
+.approved-trend-player iframe{height:390px!important}
+.approved-trend-watch{margin-top:2px}
+@media(min-width:761px){
+  .approved-trend-card{flex-basis:300px!important;width:300px!important}
+  .approved-trends-list{gap:16px!important}
+}
