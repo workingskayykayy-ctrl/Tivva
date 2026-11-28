@@ -146,6 +146,29 @@ export default function HomePage() {
   const [approvedTrends, setApprovedTrends] = useState<{id:string;title:string;source_url:string;description:string;created_at:string}[]>([]);
   const [approvedTrendsLoading, setApprovedTrendsLoading] = useState(false);
   const [approvedTrendsMessage, setApprovedTrendsMessage] = useState("");
+  const [trendPlayer, setTrendPlayer] = useState<{id:string;url:string;provider:string}|null>(null);
+  const [trendPlayerLoading, setTrendPlayerLoading] = useState<string|null>(null);
+  const [trendPlayerError, setTrendPlayerError] = useState<{id:string;message:string}|null>(null);
+
+  async function playApprovedTrend(trend: {id:string;source_url:string}) {
+    setTrendPlayerError(null);
+    setTrendPlayerLoading(trend.id);
+    setTrendPlayer(null);
+    try {
+      const response = await fetch("/api/trends/embed", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: trend.source_url })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.embedUrl) throw new Error(result.error || "This video cannot be embedded. You can still open its original source.");
+      setTrendPlayer({ id: trend.id, url: result.embedUrl, provider: result.provider });
+    } catch (error) {
+      setTrendPlayerError({ id: trend.id, message: error instanceof Error ? error.message : "This video cannot be played here yet." });
+    } finally {
+      setTrendPlayerLoading(null);
+    }
+  }
 
   useEffect(() => {
     if (activeTab !== "Trending") return;
@@ -731,6 +754,14 @@ export default function HomePage() {
                   <div className="approved-trend-top"><span>✓ APPROVED BY TIVVA</span><small>EDITOR-REVIEWED</small></div>
                   <h3>{trend.title}</h3>
                   {trend.description && <p>{trend.description}</p>}
+                  <button className="approved-trend-watch" onClick={() => void playApprovedTrend(trend)} disabled={trendPlayerLoading === trend.id}>
+                    <Play size={15} fill="currentColor"/> {trendPlayerLoading === trend.id ? "Loading player…" : "Watch on Tivva"}
+                  </button>
+                  {trendPlayer?.id === trend.id && <div className="approved-trend-player">
+                    <div className="approved-trend-player-label"><span><Play size={12}/> PLAYING ON TIVVA</span><span>{trendPlayer.provider}</span></div>
+                    <iframe src={trendPlayer.url} title={`Tivva player: ${trend.title}`} allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin"/>
+                  </div>}
+                  {trendPlayerError?.id === trend.id && <p className="approved-trend-player-error" role="status">{trendPlayerError.message} <a href={trend.source_url} target="_blank" rel="noopener noreferrer">Open original source</a></p>}
                   <a href={trend.source_url} target="_blank" rel="noopener noreferrer">Explore original trend <ExternalLink size={14}/></a>
                   <small className="approved-trend-date">Original content stays on {source}. Tivva links to the source.</small>
                 </div>
