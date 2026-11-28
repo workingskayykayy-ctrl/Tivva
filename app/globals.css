@@ -239,3 +239,45 @@ body,html,.app-shell{background:#fff!important;color:#24105f!important}
   .approved-trend-card{flex-basis:300px!important;width:300px!important}
   .approved-trends-list{gap:16px!important}
 }
+
+
+/* Tivva Trending: single large portrait video experience */
+.approved-trends-list{
+  display:flex!important;
+  flex-direction:column!important;
+  flex-wrap:nowrap!important;
+  gap:20px!important;
+  overflow:visible!important;
+  padding:0!important;
+  margin:14px 0 0!important;
+  scroll-snap-type:none!important;
+}
+.approved-trend-card{
+  flex:0 0 100%!important;
+  width:100%!important;
+  max-width:560px!important;
+  margin:0 auto!important;
+  scroll-snap-align:none!important;
+}
+.approved-trend-cover{min-height:118px}
+.approved-trend-player{
+  width:100%;
+  max-width:420px;
+  margin:14px auto;
+  overflow:hidden;
+  border:1px solid #e5d9ff;
+  border-radius:14px;
+  background:#100b18;
+}
+.approved-trend-player iframe{
+  display:block;
+  width:100%!important;
+  height:auto!important;
+  aspect-ratio:9 / 16;
+  border:0;
+  background:#100b18;
+}
+@media(max-width:520px){
+  .approved-trend-player{max-width:100%}
+  .approved-trend-player iframe{height:auto!important;aspect-ratio:9 / 16}
+}
