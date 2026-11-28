@@ -811,7 +811,7 @@ export default function HomePage() {
             })}</div>}
             <p className="approved-trends-footnote"><ShieldCheck size={14}/> Approval means Tivva reviewed the suggestion. It does not grant permission to copy, host, or monetize third-party media.</p>
           </section>}
-          {engagementMessage && <p className="comments-message" role="status">{engagementMessage}</p>}
+          {discoveryMessage && <p className="comments-message" role="status">{discoveryMessage}</p>}{engagementMessage && <p className="comments-message" role="status">{engagementMessage}</p>}
 
           {filteredClips.map((clip, index) => (
             <article className="video-card" key={clip.id}>
