@@ -120,6 +120,26 @@ export default function HomePage() {
   const [trendPermission, setTrendPermission] = useState(false);
   const [trendSubmitting, setTrendSubmitting] = useState(false);
   const [trendSubmitMessage, setTrendSubmitMessage] = useState("");
+  const [approvedTrends, setApprovedTrends] = useState<{id:string;title:string;source_url:string;description:string;created_at:string}[]>([]);
+  const [approvedTrendsLoading, setApprovedTrendsLoading] = useState(false);
+  const [approvedTrendsMessage, setApprovedTrendsMessage] = useState("");
+
+  useEffect(() => {
+    if (activeTab !== "Trending") return;
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) { setApprovedTrendsMessage("Tivva connection is unavailable."); return; }
+    let active = true;
+    setApprovedTrendsLoading(true);
+    setApprovedTrendsMessage("");
+    void supabase.from("trend_submissions").select("id,title,source_url,description,created_at").eq("status", "approved").order("reviewed_at", { ascending: false }).limit(50)
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) setApprovedTrendsMessage("Approved trends are temporarily unavailable. Please refresh.");
+        else setApprovedTrends((data ?? []) as {id:string;title:string;source_url:string;description:string;created_at:string}[]);
+        setApprovedTrendsLoading(false);
+      });
+    return () => { active = false; };
+  }, [activeTab]);
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
@@ -666,6 +686,17 @@ export default function HomePage() {
             </div>
             <div className="trend-disclosure"><ShieldCheck size={15}/><span>We feature content shared on Tivva or submitted with permission. External media will only appear through authorized embeds or licensed use.</span></div>
             <button className="trend-suggest-button" onClick={() => { if (signedIn) { setTrendSubmitMessage(""); setShowTrendSubmit(true); } else setShowLogin(true); }}>Suggest a trend <span>＋</span></button>
+          </section>}
+          {activeTab === "Trending" && <section className="approved-trends" aria-label="Approved Tivva trends">
+            <div className="approved-trends-heading"><div><span className="eyebrow">TIVVA COMMUNITY PICKS</span><h2>Approved trends</h2><p>Ideas reviewed by Tivva. Open the original source to explore the trend.</p></div><span className="approved-trends-count">{approvedTrends.length} {approvedTrends.length === 1 ? "trend" : "trends"}</span></div>
+            {approvedTrendsLoading ? <p className="approved-trends-empty">Loading approved trends…</p> : approvedTrendsMessage ? <p className="approved-trends-empty" role="status">{approvedTrendsMessage}</p> : approvedTrends.length === 0 ? <div className="approved-trends-empty"><strong>No approved trends yet</strong><span>When Tivva approves a suggestion, it will appear here.</span></div> : <div className="approved-trends-list">{approvedTrends.filter((trend) => {
+              const text = `${trend.title} ${trend.description}`.toLowerCase();
+              const matchesSearch = !searchQuery.trim() || text.includes(searchQuery.trim().replace(/^#/, "").toLowerCase());
+              const terms: Record<string,string[]> = { Entertainment:["fun","comedy","entertain","dance","challenge"], Food:["food","taste","cook","recipe"], Travel:["travel","trip","place"], Music:["music","song","dance"], Fashion:["fashion","style","outfit"], Challenges:["challenge","trend","dance"] };
+              const matchesCategory = trendCategory === "All" || (terms[trendCategory] || []).some((term) => text.includes(term));
+              return matchesSearch && matchesCategory;
+            }).map((trend) => <article className="approved-trend-card" key={trend.id}><div className="approved-trend-top"><span>✓ APPROVED BY TIVVA</span><small>Source link</small></div><h3>{trend.title}</h3>{trend.description && <p>{trend.description}</p>}<a href={trend.source_url} target="_blank" rel="noopener noreferrer">Explore original trend <ExternalLink size={14}/></a><small className="approved-trend-date">Reviewed trend · Original content remains on its source platform</small></article>)}</div>}
+            <p className="approved-trends-footnote"><ShieldCheck size={14}/> Approval means Tivva reviewed the suggestion. It does not grant permission to copy, host, or monetize third-party media.</p>
           </section>}
           {engagementMessage && <p className="comments-message" role="status">{engagementMessage}</p>}
 
