@@ -62,6 +62,29 @@ const clips: TivvaClip[] = [
   }
 ];
 
+function getTrendCategoryLabel(title: string, description: string) {
+  const text = `${title} ${description}`.toLowerCase();
+  if (/dance|challenge|comedy|funny|prank/.test(text)) return "Entertainment";
+  if (/food|cook|recipe|taste/.test(text)) return "Food";
+  if (/travel|trip|destination|place/.test(text)) return "Travel";
+  if (/music|song|sing|sound/.test(text)) return "Music";
+  if (/fashion|style|outfit|beauty/.test(text)) return "Fashion";
+  return "Community";
+}
+
+function getTrendSourceLabel(sourceUrl: string) {
+  try {
+    const host = new URL(sourceUrl).hostname.replace(/^www\\./, "").toLowerCase();
+    if (host.includes("tiktok.com")) return "TikTok";
+    if (host.includes("youtube.com") || host.includes("youtu.be")) return "YouTube";
+    if (host.includes("instagram.com")) return "Instagram";
+    if (host.includes("facebook.com") || host.includes("fb.watch")) return "Facebook";
+    return host;
+  } catch {
+    return "Original source";
+  }
+}
+
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState("For You");
   const [searchQuery, setSearchQuery] = useState("");
@@ -695,7 +718,24 @@ export default function HomePage() {
               const terms: Record<string,string[]> = { Entertainment:["fun","comedy","entertain","dance","challenge"], Food:["food","taste","cook","recipe"], Travel:["travel","trip","place"], Music:["music","song","dance"], Fashion:["fashion","style","outfit"], Challenges:["challenge","trend","dance"] };
               const matchesCategory = trendCategory === "All" || (terms[trendCategory] || []).some((term) => text.includes(term));
               return matchesSearch && matchesCategory;
-            }).map((trend) => <article className="approved-trend-card" key={trend.id}><div className="approved-trend-top"><span>✓ APPROVED BY TIVVA</span><small>Source link</small></div><h3>{trend.title}</h3>{trend.description && <p>{trend.description}</p>}<a href={trend.source_url} target="_blank" rel="noopener noreferrer">Explore original trend <ExternalLink size={14}/></a><small className="approved-trend-date">Reviewed trend · Original content remains on its source platform</small></article>)}</div>}
+            }).map((trend) => {
+              const category = getTrendCategoryLabel(trend.title, trend.description);
+              const source = getTrendSourceLabel(trend.source_url);
+              return <article className="approved-trend-card" key={trend.id}>
+                <div className="approved-trend-cover">
+                  <div className="approved-trend-cover-top"><span><Sparkles size={13}/> TIVVA TREND SPOTLIGHT</span><span className="approved-trend-source-pill">{source}</span></div>
+                  <div className="approved-trend-cover-art"><span className="approved-trend-orbit orbit-one"/><span className="approved-trend-orbit orbit-two"/><Sparkles size={34}/></div>
+                  <div className="approved-trend-cover-bottom"><span>COMMUNITY PICK</span><span>{category}</span></div>
+                </div>
+                <div className="approved-trend-card-body">
+                  <div className="approved-trend-top"><span>✓ APPROVED BY TIVVA</span><small>EDITOR-REVIEWED</small></div>
+                  <h3>{trend.title}</h3>
+                  {trend.description && <p>{trend.description}</p>}
+                  <a href={trend.source_url} target="_blank" rel="noopener noreferrer">Explore original trend <ExternalLink size={14}/></a>
+                  <small className="approved-trend-date">Original content stays on {source}. Tivva links to the source.</small>
+                </div>
+              </article>;
+            })}</div>}
             <p className="approved-trends-footnote"><ShieldCheck size={14}/> Approval means Tivva reviewed the suggestion. It does not grant permission to copy, host, or monetize third-party media.</p>
           </section>}
           {engagementMessage && <p className="comments-message" role="status">{engagementMessage}</p>}
