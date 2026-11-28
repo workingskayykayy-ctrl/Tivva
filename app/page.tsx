@@ -551,7 +551,7 @@ export default function HomePage() {
     setTrendSubmitting(false);
     if (error) {
       console.error("Tivva trend submission:", error.message);
-      setTrendSubmitMessage("We couldn't send this suggestion. Please check the database setup and try again.");
+      setTrendSubmitMessage(`Submission failed: ${error.message}. Please send this exact message to Tivva support.`);
       return;
     }
     setTrendSubmitMessage("Thanks! Your trend has been sent for review.");
