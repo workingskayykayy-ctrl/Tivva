@@ -32,7 +32,7 @@ function plain(value?: string) {
 function reusableLicense(metadata: Record<string, ExtValue>) {
   const short = plain(metadata.LicenseShortName?.value).toLowerCase();
   const url = plain(metadata.LicenseUrl?.value);
-  const allowed = /^(cc0|public domain|cc by 1\.[0-9]|cc by-sa 1\.[0-9])/.test(short);
+  const allowed = /^(cc0|public domain|cc by 4\.0|cc by-sa 4\.0|cc by 3\.0|cc by-sa 3\.0)/.test(short);
   const restricted = /non.?commercial|no.?derivatives|nc-sa|nc-nd|nd/.test(short);
   return allowed && !restricted && Boolean(url);
 }
