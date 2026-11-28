@@ -50,3 +50,8 @@ drop policy if exists "Users can view their own trend submissions" on public.tre
 create policy "Users can view their own trend submissions"
 on public.trend_submissions for select to authenticated
 using (auth.uid() = user_id);
+
+
+-- Ensure signed-in users have the table privileges needed by the RLS policies.
+grant usage on schema public to authenticated;
+grant select, insert on table public.trend_submissions to authenticated;
