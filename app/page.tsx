@@ -21,6 +21,11 @@ type TivvaClip = {
   sound: string;
   videoUrl?: string;
   uploadedBy?: string;
+  sourceUrl?: string;
+  sourceCredit?: string;
+  license?: string;
+  licenseUrl?: string;
+  category?: string;
 };
 
 const clips: TivvaClip[] = [
@@ -122,6 +127,8 @@ export default function HomePage() {
   const [videoUploading, setVideoUploading] = useState(false);
   const [videoMessage, setVideoMessage] = useState("");
   const [uploadedClips, setUploadedClips] = useState<TivvaClip[]>([]);
+  const [discoveryClips, setDiscoveryClips] = useState<TivvaClip[]>([]);
+  const [discoveryMessage, setDiscoveryMessage] = useState("");
   const [commentsClip, setCommentsClip] = useState<TivvaClip | null>(null);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentsList, setCommentsList] = useState<{id:string; comment:string; created_at:string; user_id:string}[]>([]);
@@ -305,6 +312,37 @@ export default function HomePage() {
     if (error) console.warn("Tivva follow sync:", error.message);
     else if (!wasFollowing) await createNotification(clip.uploadedBy, "follow", "started following you");
   };
+  useEffect(() => {
+    let active = true;
+    const loadDiscoveryVideos = async () => {
+      try {
+        const response = await fetch("/api/discovery", { cache: "no-store" });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Starter videos are temporarily unavailable.");
+        if (!active) return;
+        const mapped = (result.videos ?? []).map((video: {
+          id: string; videoUrl: string; creator: string; name: string; caption: string;
+          tags: string; likes: string; comments: string; color: string; initials: string;
+          sound: string; sourceUrl: string; sourceCredit: string; license: string;
+          licenseUrl: string; category: string;
+        }): TivvaClip => ({
+          id: video.id, videoUrl: video.videoUrl, creator: video.creator, name: video.name,
+          caption: video.caption, tags: video.tags, likes: video.likes, comments: video.comments,
+          color: video.color, initials: video.initials, sound: video.sound,
+          sourceUrl: video.sourceUrl, sourceCredit: video.sourceCredit,
+          license: video.license, licenseUrl: video.licenseUrl, category: video.category
+        }));
+        setDiscoveryClips(mapped);
+        setDiscoveryMessage(mapped.length ? "" : "We're preparing more licensed starter videos. Check back soon.");
+      } catch (error) {
+        if (!active) return;
+        setDiscoveryMessage(error instanceof Error ? error.message : "Starter videos are temporarily unavailable.");
+      }
+    };
+    void loadDiscoveryVideos();
+    return () => { active = false; };
+  }, []);
+
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
@@ -629,13 +667,17 @@ export default function HomePage() {
   };
 
   const trendCategories = ["All", "Entertainment", "Food", "Travel", "Music", "Fashion", "Challenges"];
-  const filteredClips = [...uploadedClips, ...clips].filter((clip) => {
+  const feedSource = discoveryClips.length > 0 ? [...discoveryClips, ...uploadedClips] : [...uploadedClips, ...clips];
+  const filteredClips = feedSource.filter((clip) => {
     const searchable = `${clip.name} ${clip.creator} ${clip.caption} ${clip.tags} ${clip.sound}`.toLowerCase();
     const matchesSearch = !searchQuery.trim() || searchable.includes(searchQuery.trim().replace(/^#/, "").toLowerCase());
     const matchesFollowing = activeTab !== "Following" || following.includes(clip.creator);
     const matchesDiscover = activeTab !== "Discover" || Boolean(clip.uploadedBy);
     const categoryTerms: Record<string, string[]> = {
       Entertainment: ["fun", "comedy", "entertain", "moment", "daily"],
+      Animals: ["animal", "wildlife", "puppy", "kitten", "bird"],
+      Nature: ["nature", "ocean", "waterfall", "forest"],
+      Sports: ["sport", "football", "basketball"],
       Food: ["food", "taste", "street", "flavour", "cook", "recipe"],
       Travel: ["travel", "trip", "place", "journey", "explore"],
       Music: ["music", "sound", "song", "dance"],
@@ -774,7 +816,7 @@ export default function HomePage() {
           {filteredClips.map((clip, index) => (
             <article className="video-card" key={clip.id}>
               <div className={`video-stage ${clip.color}`}>
-                {clip.videoUrl ? <video className="uploaded-video" src={clip.videoUrl} controls playsInline /> : <><div className="stage-glow" />
+                {clip.videoUrl ? <video className="uploaded-video" src={clip.videoUrl} controls playsInline preload="metadata" /> : <><div className="stage-glow" />
                 <div className="stage-content">
                   <span className="stage-kicker">TIVVA ORIGINALS</span>
                   <div className="stage-art">{index === 0 ? "MOMENTS" : index === 1 ? "TASTE IT." : "GO FURTHER."}</div>
@@ -786,7 +828,7 @@ export default function HomePage() {
               </div>
               <div className="video-details">
                 <div className="creator-row"><div className="avatar">{clip.initials}</div><button className="creator-meta creator-meta-clickable" onClick={() => setViewedCreator(clip)} aria-label={`Open ${clip.name} profile`}><strong>{clip.name}</strong><span>@{clip.creator}</span></button><button className={following.includes(clip.creator) ? "follow-button is-following" : "follow-button"} onClick={() => void toggleFollow(clip)}>{following.includes(clip.creator) ? "Following" : "Follow"}</button></div>
-                <p className="caption">{clip.caption}</p><p className="hashtags">{clip.tags}</p>
+                <p className="caption">{clip.caption}</p><p className="hashtags">{clip.tags}</p>{clip.sourceCredit && <p className="sound-line">Credit: {clip.sourceCredit} · {clip.license}{clip.licenseUrl ? <> · <a href={clip.licenseUrl} target="_blank" rel="noopener noreferrer">Licence</a></> : null}{clip.sourceUrl ? <> · <a href={clip.sourceUrl} target="_blank" rel="noopener noreferrer">Source details</a></> : null}</p>}
                 <div className="sound-line">♫ {clip.sound}</div>
                 <div className="engagement">
                   <button className={liked.some((item) => String(item) === String(clip.id)) ? "engage active-like" : "engage"} onClick={() => void toggleEngagement("like", clip.id)}><Heart size={19} fill={liked.includes(clip.id) ? "currentColor" : "none"}/><span>{liked.includes(clip.id) ? "24.9K" : clip.likes}</span></button>
