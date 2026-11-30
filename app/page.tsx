@@ -327,7 +327,7 @@ export default function HomePage() {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Starter videos are temporarily unavailable.");
         if (!active) return;
-        const mapped = (result.videos ?? []).map((video: {
+        const mapped = (result.videos ?? []).slice(0, 8).map((video: {
           id: string; videoUrl: string; creator: string; name: string; caption: string;
           tags: string; likes: string; comments: string; color: string; initials: string;
           sound: string; sourceUrl: string; sourceCredit: string; license: string;
@@ -874,7 +874,7 @@ export default function HomePage() {
           {filteredClips.map((clip, index) => (
             <article className="video-card" key={clip.id}>
               <div className={`video-stage ${clip.color}`}>
-                {clip.videoUrl ? <video className="uploaded-video" src={clip.videoUrl} autoPlay muted loop controls playsInline preload="auto" /> : <><div className="stage-glow" />
+                {clip.videoUrl ? <video className="uploaded-video" src={clip.videoUrl} muted loop controls playsInline preload="none" /> : <><div className="stage-glow" />
                 <div className="stage-content">
                   <span className="stage-kicker">TIVVA ORIGINALS</span>
                   <div className="stage-art">{index === 0 ? "MOMENTS" : index === 1 ? "TASTE IT." : "GO FURTHER."}</div>
