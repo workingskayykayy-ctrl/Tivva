@@ -321,3 +321,14 @@ body,html,.app-shell{background:#fff!important;color:#24105f!important}
 @media(min-width:761px){
   .video-stage .uploaded-video{object-fit:cover!important}
 }
+
+
+/* Location-first signup step */
+.location-setup-modal .location-choice{display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;padding:14px;margin:9px 0;border:1px solid #e4d8f7;border-radius:12px;background:#fff;color:#211632;text-align:left;cursor:pointer}
+.location-setup-modal .location-choice strong{font-size:13px;font-weight:800}
+.location-setup-modal .location-choice span{font-size:11px;color:#756b82}
+.location-setup-modal .location-choice.selected{border:2px solid #7600ed;background:#f8f2ff}
+.location-setup-modal label{display:block;margin:12px 0;color:#38294b;font-size:12px;font-weight:700}
+.location-setup-modal label input{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #ded4eb;border-radius:9px;font:inherit}
+.location-setup-message{padding:10px;border-radius:9px;background:#f5efff;color:#59318a;font-size:12px;line-height:1.5}
+.location-setup-modal small{display:block;margin-top:12px;color:#81778b;font-size:10px;line-height:1.5}
