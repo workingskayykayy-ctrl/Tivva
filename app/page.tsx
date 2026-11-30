@@ -102,6 +102,13 @@ export default function HomePage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
   const [showSignup, setShowSignup] = useState(false);
+  const [showLocationSetup, setShowLocationSetup] = useState(false);
+  const [locationChoice, setLocationChoice] = useState<"gps" | "manual" | "">("");
+  const [locationCountry, setLocationCountry] = useState("");
+  const [locationCity, setLocationCity] = useState("");
+  const [locationCoordinates, setLocationCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [locationMessage, setLocationMessage] = useState("");
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authMethod, setAuthMethod] = useState<"email" | "phone">("email");
@@ -399,6 +406,30 @@ export default function HomePage() {
     return () => { active = false; };
   }, []);
 
+  const beginSignup = () => { setShowLogin(false); setShowSignup(false); setLocationMessage(""); setShowLocationSetup(true); };
+
+  const requestDeviceLocation = () => {
+    setLocationMessage("");
+    if (!navigator.geolocation) { setLocationMessage("Your browser does not support location. Choose your country and city instead."); return; }
+    navigator.geolocation.getCurrentPosition((position) => {
+      setLocationCoordinates({ latitude: Math.round(position.coords.latitude * 10) / 10, longitude: Math.round(position.coords.longitude * 10) / 10 });
+      setLocationChoice("gps");
+      setLocationMessage("Location permission granted. Your approximate area is ready.");
+    }, (error) => {
+      setLocationMessage(error.code === error.PERMISSION_DENIED ? "Location permission was not granted. You can choose your country and city manually." : "We couldn't get your location. Please try again or choose manually.");
+    }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
+  };
+
+  const continueWithLocation = () => {
+    if (locationChoice === "gps" && locationCoordinates) { setShowLocationSetup(false); setShowSignup(true); return; }
+    if (locationChoice === "manual" && locationCountry.trim() && locationCity.trim()) { setShowLocationSetup(false); setShowSignup(true); return; }
+    setLocationMessage("Allow location access or enter both your country and city to continue.");
+  };
+
+  const getSignupLocation = () => locationChoice === "gps" && locationCoordinates
+    ? { location_method: "approximate_device", location_latitude: locationCoordinates.latitude, location_longitude: locationCoordinates.longitude }
+    : { location_method: "manual", location_country: locationCountry.trim(), location_city: locationCity.trim() };
+
   const handleAuth = async () => {
     setAuthMessage("");
     if (password.length < 8) {
@@ -430,7 +461,7 @@ export default function HomePage() {
           }
           const response = await fetch("/api/phone/verify", {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ phone: phone.trim(), code: otp.trim(), password })
+            body: JSON.stringify({ phone: phone.trim(), code: otp.trim(), password, location: getSignupLocation() })
           });
           const result = await response.json();
           if (!response.ok) throw new Error(result.error || "Phone verification failed.");
@@ -449,7 +480,7 @@ export default function HomePage() {
       } else {
         if (!email.trim()) throw new Error("Enter your email address.");
         if (showSignup) {
-          const { error } = await supabase.auth.signUp({ email: email.trim(), password });
+          const { error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: getSignupLocation() } });
           if (error) throw error;
           setAuthMessage("Account request received. Check your email for a confirmation link.");
         } else {
@@ -722,7 +753,7 @@ export default function HomePage() {
         <form className="search-box" role="search" onSubmit={(event) => { event.preventDefault(); setSearchQuery(searchQuery.trim()); setShowNotifications(false); setShowProfile(false); setViewedCreator(null); setActiveTab("For You"); }}><Search size={17} /><input aria-label="Search Tivva" type="search" enterKeyHint="search" placeholder="Search creators, videos and hashtags" value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); setShowNotifications(false); setShowProfile(false); setViewedCreator(null); }} /><button className="search-submit" type="submit" aria-label="Submit search" onClick={() => { setSearchQuery((current) => current.trim()); setShowNotifications(false); setShowProfile(false); setViewedCreator(null); setActiveTab("For You"); }}>Search</button></form>
         <div className="top-actions">
           <button className="upload-button" onClick={() => signedIn ? setShowVideoUpload(true) : setShowLogin(true)}><PlusSquare size={17} /> Upload</button>
-          {signedIn ? <span className="login-button" aria-live="polite">Signed in</span> : <><button className="login-button" onClick={() => setShowLogin(true)}>Log in</button><button className="signup-button" onClick={() => setShowSignup(true)}>Sign up</button></>}
+          {signedIn ? <span className="login-button" aria-live="polite">Signed in</span> : <><button className="login-button" onClick={() => setShowLogin(true)}>Log in</button><button className="signup-button" onClick={beginSignup}>Sign up</button></>}
           <button className="mobile-menu" aria-label="Open menu" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
         </div>
       </header>
@@ -903,6 +934,7 @@ export default function HomePage() {
       )}
       {showTrendSubmit && <div className="modal-backdrop" onClick={() => { if (!trendSubmitting) setShowTrendSubmit(false); }}><section className="auth-modal trend-submit-modal" onClick={(event) => event.stopPropagation()}><button className="modal-close" aria-label="Close trend submission" onClick={() => { if (!trendSubmitting) setShowTrendSubmit(false); }}><X size={20}/></button><div className="modal-brand"><Sparkles size={25}/></div><span className="eyebrow">TIVVA TREND RADAR</span><h2>Suggest a trend.</h2><p>Share a link for our team to review. A link suggestion does not give Tivva permission to copy, host, or monetize someone else&apos;s content.</p><div className="trend-submission-options"><button type="button" className={trendSubmissionType === "link_suggestion" ? "trend-submission-option selected" : "trend-submission-option"} onClick={() => { setTrendSubmissionType("link_suggestion"); setTrendPermission(false); setTrendSubmitMessage(""); }}><strong>Suggest a trend link</strong><span>For discovery review only</span></button><button type="button" className={trendSubmissionType === "licensed_content" ? "trend-submission-option selected" : "trend-submission-option"} onClick={() => { setTrendSubmissionType("licensed_content"); setTrendSubmitMessage(""); }}><strong>Submit content to feature</strong><span>I own it or have permission</span></button></div><label>Trend title<input value={trendTitle} onChange={(event) => setTrendTitle(event.target.value)} maxLength={100} placeholder="e.g. A popular dance challenge"/></label><label>Original source link<input type="url" value={trendSourceUrl} onChange={(event) => setTrendSourceUrl(event.target.value)} placeholder="https://..."/></label><label>Why is it trending? (optional)<textarea className="video-caption-input" value={trendDescription} onChange={(event) => setTrendDescription(event.target.value)} maxLength={500} rows={3} placeholder="Tell us a little about this trend."/></label>{trendSubmissionType === "link_suggestion" ? <p className="trend-rights-note"><ShieldCheck size={15}/> Tivva will review the link only. We will not re-upload or monetize the original media without the necessary rights.</p> : <label className="trend-rights-check"><input type="checkbox" checked={trendPermission} onChange={(event) => setTrendPermission(event.target.checked)}/><span>I confirm that I own this content or have permission for Tivva to feature and use it as agreed.</span></label>}{trendSubmitMessage && <p className="trend-submit-message" role="status">{trendSubmitMessage}</p>}<button className="modal-submit" disabled={trendSubmitting} onClick={() => void submitTrend()}>{trendSubmitting ? "Sending..." : "Send for review"}</button><small>All submissions are reviewed before appearing on Tivva.</small></section></div>}
       {showVideoUpload && <div className="modal-backdrop" onClick={() => { if (!videoUploading) setShowVideoUpload(false); }}><section className="auth-modal video-upload-modal" onClick={(event) => event.stopPropagation()}><button className="modal-close" aria-label="Close" onClick={() => { if (!videoUploading) setShowVideoUpload(false); }}><X size={20}/></button><div className="modal-brand"><Film size={26}/></div><span className="eyebrow">SHARE YOUR MOMENT</span><h2>Upload a video.</h2><p>Select a video from your phone gallery and share it with Tivva.</p><label className="video-file-picker"><Upload size={19}/><span>{videoFile ? videoFile.name : "Choose video from gallery"}</span><input type="file" accept="video/*" onChange={(e) => setVideoFile(e.target.files?.[0] || null)}/></label>{videoFile && <video className="video-upload-preview" src={URL.createObjectURL(videoFile)} controls playsInline /> }<label>Caption<textarea className="video-caption-input" value={videoCaption} onChange={(e) => setVideoCaption(e.target.value)} maxLength={220} placeholder="What's happening in your video?" rows={3}/></label><small className="upload-limit">Video limit: 50 MB. Please upload a video you own or have permission to share.</small>{videoMessage && <p role="status">{videoMessage}</p>}<button className="modal-submit" disabled={videoUploading} onClick={uploadVideo}>{videoUploading ? "Uploading video..." : "Post video"}</button></section></div>}
+      {showLocationSetup && <div className="modal-backdrop" onClick={() => setShowLocationSetup(false)}><section className="auth-modal location-setup-modal" onClick={(event) => event.stopPropagation()}><button className="modal-close" aria-label="Close location setup" onClick={() => setShowLocationSetup(false)}><X size={20}/></button><div className="modal-brand"><Compass size={25}/></div><span className="eyebrow">PERSONALISE YOUR FEED</span><h2>Set your location.</h2><p>We use your approximate area to help surface relevant videos and local discoveries. You stay in control.</p><button type="button" className={locationChoice === "gps" ? "location-choice selected" : "location-choice"} onClick={requestDeviceLocation}><strong>Allow device location</strong><span>Use an approximate area from your phone</span></button><button type="button" className={locationChoice === "manual" ? "location-choice selected" : "location-choice"} onClick={() => { setLocationChoice("manual"); setLocationCoordinates(null); setLocationMessage(""); }}><strong>Choose location manually</strong><span>No GPS permission needed</span></button>{locationChoice === "manual" && <><label>Country<input value={locationCountry} onChange={(event) => setLocationCountry(event.target.value)} placeholder="e.g. Nigeria" autoComplete="country-name"/></label><label>City<input value={locationCity} onChange={(event) => setLocationCity(event.target.value)} placeholder="e.g. Lagos" autoComplete="address-level2"/></label></>}{locationMessage && <p role="status" className="location-setup-message">{locationMessage}</p>}<button className="modal-submit" onClick={continueWithLocation}>Continue to sign up</button><small>We do not track your live movements. You can change your location later in settings.</small></section></div>}
       {(showLogin || showSignup) && <div className="modal-backdrop" onClick={() => {setShowLogin(false);setShowSignup(false);}}><section className="auth-modal" onClick={(event) => event.stopPropagation()}><button className="modal-close" aria-label="Close" onClick={() => {setShowLogin(false);setShowSignup(false);}}><X size={20}/></button><div className="modal-brand">t.</div><span className="eyebrow">YOUR NEXT CHAPTER STARTS HERE</span><h2>{showSignup ? "Join Tivva." : "Welcome back."}</h2><p>{showSignup ? "Create your account and find your people." : "Log in to continue your Tivva journey."}</p><div className="auth-methods"><button type="button" className={authMethod === "email" ? "auth-method active" : "auth-method"} onClick={() => {setAuthMethod("email");setPhoneStep("details");setAuthMessage("");}}>Email</button><button type="button" className={authMethod === "phone" ? "auth-method active" : "auth-method"} onClick={() => {setAuthMethod("phone");setPhoneStep("details");setAuthMessage("");}}>Phone</button></div>{authMethod === "email" ? <label>Email address<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com"/></label> : <><label>Phone number<input type="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+2348012345678"/></label>{showSignup && phoneStep === "code" && <label>SMS verification code<input inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(event) => setOtp(event.target.value)} placeholder="Enter the code sent to your phone"/></label>}</>}<label>Password<input type="password" autoComplete={showSignup ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters"/></label>{authMessage && <p role="status" aria-live="polite">{authMessage}</p>}<button className="modal-submit" disabled={authBusy} onClick={handleAuth}>{authBusy ? "Please wait..." : showSignup && authMethod === "phone" && phoneStep === "details" ? "Send verification code" : showSignup ? authMethod === "phone" ? "Verify & create account" : "Create account" : "Log in"}</button><p className="modal-switch">{showSignup ? "Already on Tivva?" : "New to Tivva?"} <button onClick={() => {setShowSignup(!showSignup);setShowLogin(!showLogin);}}>{showSignup ? "Log in" : "Create an account"}</button></p><small>Keep your password private. Tivva uses secure Supabase authentication.</small></section></div>}
 
       <nav className="mobile-bottom"><button className={activeTab === "For You" ? "selected" : ""} onClick={() => { setActiveTab("For You"); setSearchQuery(""); }}><Home size={20}/>Home</button><button className={activeTab === "Discover" ? "selected" : ""} onClick={() => { setActiveTab("Discover"); setSearchQuery(""); setShowNotifications(false); setShowProfile(false); setViewedCreator(null); }}><Compass size={20}/>Discover</button><button onClick={() => signedIn ? setShowVideoUpload(true) : setShowLogin(true)}><PlusSquare size={20}/>Upload</button><button onClick={() => { if (signedIn) { setShowNotifications(true); void loadNotifications(true); } else setShowLogin(true); }}><Bell size={20}/>Alerts</button><button onClick={() => signedIn ? setShowProfile(true) : setShowLogin(true)}><UserRound size={20}/>Profile</button></nav>
