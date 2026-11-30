@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   try {
-    const { phone, code, password } = await request.json();
+    const { phone, code, password, location } = await request.json();
     if (typeof phone !== "string" || !/^\+[1-9]\d{7,14}$/.test(phone) ||
         typeof code !== "string" || !/^\d{4,10}$/.test(code) ||
         typeof password !== "string" || password.length < 8) {
@@ -37,7 +37,8 @@ export async function POST(request: Request) {
     const { error } = await admin.auth.admin.createUser({
       phone,
       password,
-      phone_confirm: true
+      phone_confirm: true,
+      user_metadata: location && typeof location === "object" ? location : {}
     });
     if (error) {
       const message = error.message.toLowerCase().includes("already") || error.message.toLowerCase().includes("registered")
