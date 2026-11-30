@@ -343,6 +343,33 @@ export default function HomePage() {
     return () => { active = false; };
   }, []);
 
+  // TikTok-style feed playback: only the video mostly visible on screen plays.
+  useEffect(() => {
+    const videoElements = Array.from(document.querySelectorAll<HTMLVideoElement>(".video-stage video.uploaded-video"));
+    if (!videoElements.length) return;
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const video = entry.target as HTMLVideoElement;
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+          video.muted = true;
+          const playback = video.play();
+          if (playback && typeof playback.catch === "function") playback.catch(() => {});
+        } else {
+          video.pause();
+        }
+      });
+    }, { threshold: [0, 0.25, 0.65, 0.9] });
+    videoElements.forEach((video) => {
+      video.muted = true;
+      video.playsInline = true;
+      observer.observe(video);
+    });
+    return () => {
+      observer.disconnect();
+      videoElements.forEach((video) => video.pause());
+    };
+  }, [discoveryClips, uploadedClips, activeTab, searchQuery, following]);
+
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
@@ -816,7 +843,7 @@ export default function HomePage() {
           {filteredClips.map((clip, index) => (
             <article className="video-card" key={clip.id}>
               <div className={`video-stage ${clip.color}`}>
-                {clip.videoUrl ? <video className="uploaded-video" src={clip.videoUrl} controls playsInline preload="metadata" /> : <><div className="stage-glow" />
+                {clip.videoUrl ? <video className="uploaded-video" src={clip.videoUrl} autoPlay muted loop controls playsInline preload="auto" /> : <><div className="stage-glow" />
                 <div className="stage-content">
                   <span className="stage-kicker">TIVVA ORIGINALS</span>
                   <div className="stage-art">{index === 0 ? "MOMENTS" : index === 1 ? "TASTE IT." : "GO FURTHER."}</div>
